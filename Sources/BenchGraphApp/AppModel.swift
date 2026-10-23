@@ -103,7 +103,6 @@ enum ChartSpec: Equatable {
 struct PanelState: Equatable, Sendable {
     var panels: [AppModel.StagedPanel]
     var layoutColumns: Int
-    var figureSize: FigureSize?
 }
 
 struct EditState: Equatable, Sendable {
@@ -115,6 +114,7 @@ struct EditState: Equatable, Sendable {
     var showSignificance: Bool
     var showResiduals: Bool
     var themeName: String
+    var figureSize: FigureSize?
     /// Raw text of the 4PL interpolation field, kept as typed so undo restores
     /// exactly what the user had (including a trailing comma mid-edit).
     var interpolateText: String
@@ -139,6 +139,8 @@ final class AppModel: ObservableObject {
     @Published var showResiduals: Bool = false
     /// Journal theme used for the live chart and figure export.
     @Published var theme: Theme = .default
+    /// Journal print width for both exports; nil exports at screen size.
+    @Published private(set) var figureSize: FigureSize?
     /// For 4PL: response values to read x back at, as typed (e.g. "50, 75").
     /// Empty means no interpolation.
     @Published var interpolateText: String = ""
@@ -172,9 +174,6 @@ final class AppModel: ObservableObject {
     /// Grid width of the composed multi-panel figure. Lives on the model (not as
     /// view state) so it is undoable and saved with the project.
     @Published private(set) var layoutColumns = 2
-
-    /// Journal size the composed figure exports at; nil exports at screen size.
-    @Published private(set) var figureSize: FigureSize?
 
     /// Decoded thumbnails, keyed by panel id, so SwiftUI does not re-decode a PNG
     /// on every body evaluation. Pruned to the live panel set after each change.
@@ -360,6 +359,7 @@ final class AppModel: ObservableObject {
     func setErrorBar(_ value: ErrorBarKind) { guard value != errorBar else { return }; edit { errorBar = value } }
     func setColumnPlot(_ value: ColumnPlot) { guard value != columnPlot else { return }; edit { columnPlot = value } }
     func setShowSignificance(_ value: Bool) { guard value != showSignificance else { return }; edit { showSignificance = value } }
+    func setFigureSize(_ value: FigureSize?) { guard value != figureSize else { return }; edit { figureSize = value } }
     func setShowResiduals(_ value: Bool) { guard value != showResiduals else { return }; edit { showResiduals = value } }
     /// Changing the theme restyles the staged panels too. Thumbnails are
     /// rendered at staging time, so without this they keep the old palette until
@@ -414,7 +414,7 @@ final class AppModel: ObservableObject {
         EditState(grid: grid, hasHeader: hasHeader, analysis: analysis, errorBar: errorBar,
                   columnPlot: columnPlot, showSignificance: showSignificance,
                   showResiduals: showResiduals, themeName: theme.name,
-                  interpolateText: interpolateText)
+                  figureSize: figureSize, interpolateText: interpolateText)
     }
 
     private func apply(state: EditState) {
@@ -426,6 +426,7 @@ final class AppModel: ObservableObject {
         showSignificance = state.showSignificance
         showResiduals = state.showResiduals
         interpolateText = state.interpolateText
+        figureSize = state.figureSize
         let restoredTheme = Theme.named(state.themeName) ?? .default
         let themeChanged = restoredTheme != theme
         theme = restoredTheme
@@ -462,13 +463,12 @@ final class AppModel: ObservableObject {
     }
 
     private func panelSnapshot() -> PanelState {
-        PanelState(panels: stagedPanels, layoutColumns: layoutColumns, figureSize: figureSize)
+        PanelState(panels: stagedPanels, layoutColumns: layoutColumns)
     }
 
     private func applyPanels(_ state: PanelState) {
         stagedPanels = state.panels
         layoutColumns = state.layoutColumns
-        figureSize = state.figureSize
         // A snapshot may predate a theme change, so re-render rather than
         // restoring thumbnails drawn in a palette that is no longer current.
         restyleThumbnails()
@@ -747,7 +747,7 @@ final class AppModel: ObservableObject {
     /// (svg / pdf / png / tiff), matching the on-screen chart.
     func figureData(pathExtension ext: String) -> Data? {
         guard let req = figureRequest() else { return nil }
-        return FigureExport.data(req, pathExtension: ext, theme: theme)
+        return FigureExport.data(req, pathExtension: ext, theme: theme, size: figureSize)
     }
 
     // MARK: - Multi-panel layout
@@ -798,11 +798,6 @@ final class AppModel: ObservableObject {
         editPanels { layoutColumns = clamped }
     }
 
-    func setFigureSize(_ value: FigureSize?) {
-        guard value != figureSize else { return }
-        editPanels { figureSize = value }
-    }
-
     /// Ways the staged figure breaks the chosen journal's limits.
     var layoutWarnings: [String] {
         figureSize?.warnings(columns: layoutColumns, panelCount: stagedPanels.count) ?? []
@@ -849,6 +844,7 @@ final class AppModel: ObservableObject {
             plotStyle: isColumnChart ? columnPlot.rawValue : nil,
             showSignificance: isColumnChart ? showSignificance : nil,
             theme: theme.name,
+            size: figureSize?.figureManifestEntry,
             result: result
         )
     }

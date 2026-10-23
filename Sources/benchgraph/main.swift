@@ -48,7 +48,7 @@ func runDescribe(_ o: Options) throws {
     if let path = o.figurePath {
         let req = columnFigure(table, style: o.plotStyle, kind: o.errorBarKind,
                                title: "Distribution by group", brackets: [])
-        try renderFigure(req, to: path, theme: try o.resolvedTheme())
+        try renderFigure(req, to: path, theme: try o.resolvedTheme(), size: try o.resolvedSize())
     }
 }
 
@@ -77,7 +77,7 @@ func runTTest(_ o: Options) throws {
         }
         let req = columnFigure(table, style: o.plotStyle, kind: o.errorBarKind,
                                title: "\(a.name) vs \(b.name)", brackets: brackets, limit: 2)
-        try renderFigure(req, to: path, theme: try o.resolvedTheme())
+        try renderFigure(req, to: path, theme: try o.resolvedTheme(), size: try o.resolvedSize())
     }
 }
 
@@ -91,7 +91,7 @@ func runANOVA(_ o: Options) throws {
     if let path = o.figurePath {
         let req = columnFigure(table, style: o.plotStyle, kind: o.errorBarKind,
                                title: "Group means", brackets: [])
-        try renderFigure(req, to: path, theme: try o.resolvedTheme())
+        try renderFigure(req, to: path, theme: try o.resolvedTheme(), size: try o.resolvedSize())
     }
 }
 
@@ -114,7 +114,7 @@ func runPostHoc(_ o: Options) throws {
         }
         let req = columnFigure(table, style: o.plotStyle, kind: o.errorBarKind,
                                title: "Post-hoc comparisons", brackets: brackets)
-        try renderFigure(req, to: path, theme: try o.resolvedTheme())
+        try renderFigure(req, to: path, theme: try o.resolvedTheme(), size: try o.resolvedSize())
     }
 }
 
@@ -172,7 +172,7 @@ func runRegress(_ o: Options) throws {
                 series: [.init(name: "data", points: zip(x, y).map { PlotPoint(x: $0, y: $1) })],
                 curve: line, logX: false)
         }
-        try renderFigure(req, to: path, theme: try o.resolvedTheme())
+        try renderFigure(req, to: path, theme: try o.resolvedTheme(), size: try o.resolvedSize())
     }
 }
 
@@ -202,7 +202,7 @@ func runDoseResponse(_ o: Options) throws {
                 series: [.init(name: "data", points: zip(x, y).map { PlotPoint(x: $0, y: $1) })],
                 curve: curve, logX: true)
         }
-        try renderFigure(req, to: path, theme: try o.resolvedTheme())
+        try renderFigure(req, to: path, theme: try o.resolvedTheme(), size: try o.resolvedSize())
     }
 }
 
@@ -286,12 +286,13 @@ func columnFigure(_ table: DataTable, style: PlotStyle, kind: ErrorBarKind,
 
 /// Render a figure to `path`, choosing SVG / PDF / PNG / TIFF from the file
 /// extension (shared with the GUI via `FigureExport`).
-func renderFigure(_ req: FigureExport.Request, to path: String, theme: Theme = .default) throws {
+func renderFigure(_ req: FigureExport.Request, to path: String, theme: Theme = .default,
+                  size: FigureSize? = nil) throws {
     let ext = (path as NSString).pathExtension.lowercased()
     guard FigureExport.supportedExtensions.contains(ext) else {
         throw CLIError("unsupported figure format '.\(ext)'. Use .svg, .pdf, .png, or .tiff")
     }
-    guard let bytes = FigureExport.data(req, pathExtension: ext, theme: theme) else {
+    guard let bytes = FigureExport.data(req, pathExtension: ext, theme: theme, size: size) else {
         throw CLIError("failed to render figure")
     }
     do {
@@ -364,6 +365,15 @@ struct Options {
         return theme
     }
 
+    /// Journal print width for figures: `--size <id>` (default screen size).
+    func resolvedSize() throws -> FigureSize? {
+        guard let id = named["size"] else { return nil }
+        guard let size = FigureSize.named(id.lowercased()) else {
+            throw CLIError("unknown size '\(id)'. Options: \(FigureSize.presets.map(\.id).joined(separator: ", "))")
+        }
+        return size
+    }
+
     var inputPath: String? { positionals.first }
 
     func loadTable(kind: TableKind) throws -> DataTable {
@@ -434,6 +444,10 @@ func printUsage() {
       --error <k>   bar error bars: sd | sem | ci  (default sem)
       --plot <k>    column figure style: bar | box | violin  (default bar)
       --theme <k>   journal theme: Default | Nature | Grayscale | Vibrant
+      --size <k>    export at a journal's printed width (default screen size):
+                      nature-single | nature-1.5 | nature-double
+                      cell-single | cell-1.5 | cell-full
+                      plos-column | plos-full
 
     Column figures (describe, ttest, anova, posthoc) annotate comparisons with
     significance brackets (****<0.0001, ***<0.001, **<0.01, *<0.05, ns).
@@ -442,6 +456,7 @@ func printUsage() {
       benchgraph describe data.csv --out dist.svg --plot violin
       benchgraph ttest groups.csv --student --out fig.pdf --error ci
       benchgraph posthoc groups.csv --out posthoc.svg --plot box --theme Nature
+      benchgraph regress xy.csv --out fit.pdf --theme Nature --size nature-single
       benchgraph doseresponse curve.csv --interpolate 50 --svg curve.svg
     """)
 }

@@ -60,6 +60,8 @@ Depending on the analysis you will see some of:
 - **Graph / Residuals** — for regression and dose-response, switch between the
   fit and its residuals.
 - **Theme** — a journal preset controlling palette and fonts.
+- **Size** — screen size, or a journal's printed width for exports. See
+  [Journal sizes](multi-panel-figures.md#journal-sizes).
 
 ## 5. Export
 

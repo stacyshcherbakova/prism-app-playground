@@ -121,4 +121,31 @@ import ImageIO
         let plain = String(decoding: try LayoutManifest(theme: "Default", panels: []).encoded(), as: UTF8.self)
         #expect(!plain.contains("\"size\""))
     }
+
+    @Test func singleChartFillsTheJournalWidthWithoutALabel() throws {
+        let size = FigureSize.named("nature-single")!
+        let req = panels(1)[0].request
+        let data = try #require(FigureExport.data(req, pathExtension: "pdf", size: size))
+        let doc = try #require(CGPDFDocument(CGDataProvider(data: data as CFData)!))
+        let box = try #require(doc.page(at: 1)).getBoxRect(.mediaBox)
+        #expect(abs(FigureSize.mm(fromPoints: box.width) - 89) < 0.01)
+        #expect(abs(size.figureManifestEntry.widthMM - 89) < 0.01)
+        let svg = String(decoding: FigureExport.data(req, pathExtension: "svg", size: size)!, as: UTF8.self)
+        #expect(!svg.contains("font-weight=\"bold\" text-anchor=\"start\""))  // no panel label
+    }
+
+    @Test func natureLabelsPrintAt8pt() throws {
+        let spec = nature.spec(columns: 2, panelCount: 2)
+        #expect(abs(spec.labelFontSize! * spec.outputScale - 8) < 1e-9)
+        let svg = String(decoding: FigureLayout.data(panels(2), pathExtension: "svg", layout: spec)!, as: UTF8.self)
+        #expect(svg.contains("font-size=\"16.00\" font-weight=\"bold\""))
+    }
+
+    @Test func chartManifestRecordsTheSize() throws {
+        let entry = FigureSize.named("plos-full")!.figureManifestEntry
+        let m = ExportManifest(analysis: "a", analysisKey: "k", tableKind: "column", hasHeader: true,
+                               rowCount: 1, columnNames: ["A"], theme: "Default", size: entry)
+        let back = try JSONDecoder().decode(ExportManifest.self, from: m.encoded())
+        #expect(back.size == entry)
+    }
 }

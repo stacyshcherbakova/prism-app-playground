@@ -36,6 +36,8 @@ public struct ExportManifest: Codable, Equatable, Sendable {
     public var showSignificance: Bool?
     /// Journal theme preset name.
     public var theme: String
+    /// The journal size the figure was exported at; nil for screen size.
+    public var size: LayoutManifest.SizeEntry?
 
     /// The full result envelope (values, assumptions, warnings, exclusions).
     public var result: AnalysisResult?
@@ -51,6 +53,7 @@ public struct ExportManifest: Codable, Equatable, Sendable {
         plotStyle: String? = nil,
         showSignificance: Bool? = nil,
         theme: String,
+        size: LayoutManifest.SizeEntry? = nil,
         result: AnalysisResult? = nil,
         app: String = "BenchGraph",
         engineVersion: String = BenchGraph.version,
@@ -69,6 +72,7 @@ public struct ExportManifest: Codable, Equatable, Sendable {
         self.plotStyle = plotStyle
         self.showSignificance = showSignificance
         self.theme = theme
+        self.size = size
         self.result = result
     }
 

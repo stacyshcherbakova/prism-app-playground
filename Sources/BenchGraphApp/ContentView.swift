@@ -174,6 +174,8 @@ struct ContentView: View {
                     }
                     .labelsHidden()
                     .fixedSize()
+                    Text("Size").font(.caption).foregroundColor(.secondary)
+                    sizePicker
                     Spacer()
                 }
                 .controlSize(.small)
@@ -260,7 +262,6 @@ struct ContentView: View {
                     }
                     .padding(2)
                 }
-                sizePicker
                 ForEach(model.layoutWarnings, id: \.self) { warning in
                     Label(warning, systemImage: "exclamationmark.triangle")
                         .font(.caption2).foregroundColor(.orange)
@@ -291,7 +292,7 @@ struct ContentView: View {
         .controlSize(.small)
     }
 
-    /// Screen size, or a journal's printed width, for the composed figure.
+    /// Screen size, or a journal's printed width, for both exports.
     private var sizePicker: some View {
         let selection = Binding<String>(get: { model.figureSize?.id ?? "" },
                                         set: { model.setFigureSize(FigureSize.named($0)) })
@@ -305,8 +306,9 @@ struct ContentView: View {
             }
         }
         .pickerStyle(.menu)
+        .labelsHidden()
         .fixedSize()
-        .help("Export at a journal's printed width, with text at its minimum type size")
+        .help("Export charts and panels at a journal's printed width, with text at its minimum type size")
     }
 
     /// E.g. "3 panels · 2×2 grid", plus "· 183 × 148 mm" at a journal size.

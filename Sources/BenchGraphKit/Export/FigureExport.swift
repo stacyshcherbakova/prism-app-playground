@@ -36,8 +36,14 @@ public enum FigureExport {
     public static let supportedExtensions = ["svg", "pdf", "png", "tiff"]
 
     /// Render `request` to data for the given file extension, or nil if the
-    /// extension is unsupported or rendering fails.
-    public static func data(_ request: Request, pathExtension rawExt: String, theme: Theme = .default) -> Data? {
+    /// extension is unsupported or rendering fails. A `size` exports at that
+    /// journal's printed width instead of screen size.
+    public static func data(_ request: Request, pathExtension rawExt: String, theme: Theme = .default,
+                            size: FigureSize? = nil) -> Data? {
+        if let size {
+            return FigureLayout.data([.init(request: request, label: "")], pathExtension: rawExt,
+                                     theme: theme, layout: size.figureSpec)
+        }
         let ext = rawExt.lowercased()
         switch ext {
         case "svg":

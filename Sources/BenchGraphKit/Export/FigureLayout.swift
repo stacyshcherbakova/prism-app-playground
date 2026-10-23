@@ -29,6 +29,9 @@ public enum FigureLayout {
         public var padding: Double
         /// Vertical space reserved above each panel for its label.
         public var labelBand: Double
+        /// Panel label type size in layout points. nil keeps each renderer's
+        /// own (16 in SVG, 15 in PDF/PNG/TIFF).
+        public var labelFontSize: Double?
         /// Print points per layout point. 1 exports at screen size; a
         /// `FigureSize` sets it so the figure prints at a journal's width.
         public var outputScale: Double
@@ -37,13 +40,14 @@ public enum FigureLayout {
 
         public init(columns: Int = 2, panelWidth: Double = 460, panelHeight: Double = 340,
                     gap: Double = 26, padding: Double = 26, labelBand: Double = 24,
-                    outputScale: Double = 1, rasterDPI: Double? = nil) {
+                    labelFontSize: Double? = nil, outputScale: Double = 1, rasterDPI: Double? = nil) {
             self.columns = max(1, columns)
             self.panelWidth = panelWidth
             self.panelHeight = panelHeight
             self.gap = gap
             self.padding = padding
             self.labelBand = labelBand
+            self.labelFontSize = labelFontSize
             self.outputScale = outputScale
             self.rasterDPI = rasterDPI
         }
@@ -140,7 +144,7 @@ public enum FigureLayout {
             if !panel.label.isEmpty {
                 let lx = cell.minX + 2
                 let ly = cell.minY + layout.labelBand - 7
-                body += "  <text x=\"\(f(lx))\" y=\"\(f(ly))\" font-size=\"16\" font-weight=\"bold\" text-anchor=\"start\" fill=\"\(theme.textColor)\">\(escape(panel.label))</text>\n"
+                body += "  <text x=\"\(f(lx))\" y=\"\(f(ly))\" font-size=\"\(layout.labelFontSize.map(f) ?? "16")\" font-weight=\"bold\" text-anchor=\"start\" fill=\"\(theme.textColor)\">\(escape(panel.label))</text>\n"
             }
         }
 

@@ -50,9 +50,10 @@ e.g. *"4 panels · 2×2 grid"*.
 
 ## Journal sizes
 
-The **Size** menu under the panel cards sets the printed width of the exported
-figure. **Screen** (the default) exports at screen size. The other entries are
-journal column widths:
+The **Size** menu, next to **Theme** above the data grid, sets the printed width
+of exported figures. It applies to both **Export panels…** and **Export
+chart…**. **Screen** (the default) exports at screen size. The other entries
+are journal column widths:
 
 | Journal | Widths | Smallest text | Height limit |
 | --- | --- | --- | --- |
@@ -62,7 +63,9 @@ journal column widths:
 
 At a journal size, the smallest text in the figure (the tick labels) prints at
 the journal's minimum type size and the panels are laid out to fill the
-width. A narrower size gives narrower panels, with the text the same size. The
+width. A narrower size gives narrower panels, with the text the same size.
+Nature's and PLOS's panel letters print at their stated sizes (8 pt and 12 pt
+bold). A single chart from **Export chart…** fills the width with no letter. The
 summary line shows the printed size, e.g. *"4 panels · 2×2 grid · 183 × 145
 mm"*.
 
@@ -73,14 +76,16 @@ Export formats at a journal size:
 - **PNG / TIFF**: 600 dpi at the printed size, with the resolution stored in
   the file. TIFFs are LZW-compressed.
 
-A warning appears under the menu when the figure breaks the journal's limits:
+A warning appears under the panel cards when the figure breaks the journal's
+limits:
 
 - **Panels are too narrow**: too many columns for the width. Reduce
   **Columns** or pick a wider size.
 - **Over the height limit**: too many rows. Increase **Columns**.
 
 The size is saved with the project and recorded in the `.manifest.json` next
-to the export. Check the journal's current author guidelines before
+to the export. On the command line, `--size` takes the same sizes, e.g.
+`--size nature-single`. Check the journal's current author guidelines before
 submitting; publishers revise them.
 
 ## Which export button

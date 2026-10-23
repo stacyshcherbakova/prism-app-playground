@@ -148,7 +148,8 @@ public struct CGChartRenderer {
                 if !panel.label.isEmpty {
                     let labelYCG = panelBottomCG + layout.panelHeight + 4
                     drawText(ctx, panel.label, at: CGPoint(x: cell.minX + 2, y: labelYCG),
-                             size: 15, align: .left, bold: true, color: textColor)
+                             size: layout.labelFontSize.map { CGFloat($0) } ?? 15,
+                             align: .left, bold: true, color: textColor)
                 }
             }
         }

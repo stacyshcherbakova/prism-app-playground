@@ -30,7 +30,7 @@ Do not clone every GraphPad Prism feature. Build the smallest credible workflow 
 
 As of the current build, a Swift implementation exists: a tested engine
 (`BenchGraphKit`), a `benchgraph` CLI, and a SwiftUI app (`BenchGraph.app`).
-The suite has 141 tests: SciPy-validated stats fixtures plus figure-rendering,
+The suite has 144 tests: SciPy-validated stats fixtures plus figure-rendering,
 multi-panel, manifest, XLSX-import, editable-grid, project-file,
 figure-serialisation, panel-order, interpolation, per-column-result,
 help-catalog, and journal-size tests.
@@ -152,7 +152,7 @@ Target: solo researchers and small labs.
 - Installer DMG and release pipeline. *(scripted; needs an Apple Developer Program subscription)*
 - In-app update mechanism. *(not started)*
 - Crash reporting with explicit opt-in. *(not started)*
-- Expanded graph templates and journal-size presets. *(journal themes and size presets shipped: Nature, Cell and PLOS widths for the multi-panel export, at 600 dpi for raster; single-chart export and the CLI still export at screen size)*
+- Expanded graph templates and journal-size presets. *(journal themes and size presets shipped: Nature, Cell and PLOS widths for chart and multi-panel export in the app and the CLI, at 600 dpi for raster)*
 - More robust XLSX import/export. *(import shipped, single-sheet; there is no XLSX writer at all)*
 - R/Python script export for supported analyses. *(not started)*
 - Basic sample-size/power calculators. *(not started)*

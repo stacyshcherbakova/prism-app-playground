@@ -15,9 +15,8 @@ the project file — and the app has gained a Help menu backed by a published
 registered and the DMG pipeline is scripted.
 
 **Shipping a build needs an Apple Developer Program subscription.** **V1 as
-defined below is a larger target** — five of its nine bullets (in-app updates,
-crash reporting, XLSX export, R/Python export, power calculators) have no code
-yet. See the ticked [MVP Scope](#mvp-scope) and
+defined below is a larger target** — four of its nine bullets (in-app updates,
+crash reporting, R/Python export, power calculators) have no code yet. See the ticked [MVP Scope](#mvp-scope) and
 [Version Roadmap](#version-roadmap) below.
 
 ## Product Thesis
@@ -30,8 +29,8 @@ Do not clone every GraphPad Prism feature. Build the smallest credible workflow 
 
 As of the current build, a Swift implementation exists: a tested engine
 (`BenchGraphKit`), a `benchgraph` CLI, and a SwiftUI app (`BenchGraph.app`).
-The suite has 147 tests: SciPy-validated stats fixtures plus figure-rendering,
-multi-panel, manifest, XLSX-import, editable-grid, project-file,
+The suite has 156 tests: SciPy-validated stats fixtures plus figure-rendering,
+multi-panel, manifest, XLSX import and export, editable-grid, project-file,
 figure-serialisation, panel-order, interpolation, per-column-result,
 help-catalog, and journal-size tests.
 
@@ -41,6 +40,7 @@ help-catalog, and journal-size tests.
 | Editable data table (typeable grid) + undo/redo | Done |
 | Paste + CSV/TSV import | Done |
 | XLSX import (dependency-free ZIP+XML reader) | Done |
+| XLSX export of data + results (dependency-free writer) | Done |
 | Column / XY templates | Done (grouped: parsed, not first-class) |
 | Descriptive stats, t tests (paired/unpaired, Student/Welch) | Done |
 | One-way ANOVA + post-hoc (Bonferroni, Holm) | Done |
@@ -142,7 +142,7 @@ The product is credible only if it has:
 
 ### V1: Local Scientific Figure Workbench
 
-**Status: In progress (active target) — MVP scope code-complete, but five of the
+**Status: In progress (active target) — MVP scope code-complete, but four of the
 nine bullets below have no code yet. Packaging alone does not get us to V1.**
 
 Target: solo researchers and small labs.
@@ -153,7 +153,7 @@ Target: solo researchers and small labs.
 - In-app update mechanism. *(not started)*
 - Crash reporting with explicit opt-in. *(not started)*
 - Expanded graph templates and journal-size presets. *(journal themes and size presets shipped: Nature, Cell and PLOS widths for chart and multi-panel export in the app and the CLI, at 600 dpi for raster)*
-- More robust XLSX import/export. *(import shipped, single-sheet; there is no XLSX writer at all)*
+- More robust XLSX import/export. *(import shipped, single-sheet; export shipped: the data table and results as two sheets, from the app and the CLI's `--xlsx`)*
 - R/Python script export for supported analyses. *(not started)*
 - Basic sample-size/power calculators. *(not started)*
 

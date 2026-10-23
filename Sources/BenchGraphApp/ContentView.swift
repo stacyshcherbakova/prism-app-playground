@@ -90,6 +90,7 @@ struct ContentView: View {
             case .importData:   importFile()
             case .exportChart:  if model.chart != .none { exportFigure() }
             case .exportPanels: if model.panelCount > 0 { exportLayout() }
+            case .exportWorkbook: exportWorkbook()
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .showBenchGraphHelp)) { note in
@@ -520,6 +521,17 @@ struct ContentView: View {
                 try? data.write(to: url)
                 writeManifest(model.exportManifest(), besideFigure: url)
             }
+        }
+    }
+
+    private func exportWorkbook() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [UTType(filenameExtension: "xlsx") ?? .data]
+        panel.nameFieldStringValue = "results.xlsx"
+        panel.canCreateDirectories = true
+        panel.message = "Writes the data table and the analysis results as two sheets of an Excel workbook."
+        if panel.runModal() == .OK, let url = panel.url {
+            try? model.workbookData().write(to: url)
         }
     }
 

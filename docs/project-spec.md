@@ -34,7 +34,7 @@ the same `BenchGraphKit` types, so any analysis behaves identically in both.
 ```text
 Sources/
   BenchGraphKit/
-    Tables/        DataTable, CSVImporter, XLSXImporter, EditGrid
+    Tables/        DataTable, CSVImporter, XLSXImporter, XLSXExporter, EditGrid
     Stats/         analyses + self-contained Distributions
     Provenance/    AnalysisResult (the result envelope)
     Export/        SVGRenderer, CGChartRenderer, FigureExport, FigureLayout,
@@ -226,7 +226,9 @@ table.
   table kind).
 - **XLSX import scope**: the reader handles a single sheet, shared/inline
   strings, and numbers; multi-sheet selection, styled/date cells, and formulas
-  (beyond their cached value) are out of scope for now.
+  (beyond their cached value) are out of scope for now. The writer emits a
+  Data sheet and a Results sheet with inline strings, no styles, and stored
+  (uncompressed) ZIP entries.
 - Ship the **DMG**: the pipeline is scripted in `build-app.sh` and needs an
   Apple Developer Program subscription to run.
 

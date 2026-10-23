@@ -45,6 +45,9 @@ func runDescribe(_ o: Options) throws {
     for column in table.columns {
         print(format(Descriptive.analyze(column), header: "Column: \(column.name)"))
     }
+    let per = table.columns.map { (name: $0.name, result: Descriptive.analyze($0)) }
+    try o.writeWorkbook(AnalysisResult.perColumn("Descriptive statistics",
+                                                 formula: per.first?.result.formula ?? "", columns: per))
     if let path = o.figurePath {
         let req = columnFigure(table, style: o.plotStyle, kind: o.errorBarKind,
                                title: "Distribution by group", brackets: [])
@@ -68,6 +71,7 @@ func runTTest(_ o: Options) throws {
         result = TTest.unpaired(a.present, b.present, welch: !o.flag("student"))
     }
     print(format(result, header: "\(a.name) vs \(b.name)"))
+    try o.writeWorkbook(result)
 
     if let path = o.figurePath {
         var brackets: [BarBracket] = []
@@ -87,6 +91,7 @@ func runANOVA(_ o: Options) throws {
     let groups = table.columns.map { (name: $0.name, values: $0.present) }
     let result = ANOVA.oneWay(groups)
     print(format(result, header: "One-way ANOVA across \(groups.count) groups"))
+    try o.writeWorkbook(result)
 
     if let path = o.figurePath {
         let req = columnFigure(table, style: o.plotStyle, kind: o.errorBarKind,
@@ -101,6 +106,7 @@ func runPostHoc(_ o: Options) throws {
     let groups = table.columns.map { (name: $0.name, values: $0.present) }
     let result = PostHoc.pairwise(groups)
     print(format(result, header: "Post-hoc pairwise comparisons (\(groups.count) groups)"))
+    try o.writeWorkbook(result)
 
     if let path = o.figurePath {
         let names = table.columns.map(\.name)
@@ -123,6 +129,7 @@ func runMannWhitney(_ o: Options) throws {
     guard table.columns.count >= 2 else { throw CLIError("Mann-Whitney needs two columns") }
     let result = MannWhitney.test(table.columns[0].present, table.columns[1].present)
     print(format(result, header: "\(table.columns[0].name) vs \(table.columns[1].name)"))
+    try o.writeWorkbook(result)
 }
 
 func runWilcoxon(_ o: Options) throws {
@@ -137,6 +144,7 @@ func runWilcoxon(_ o: Options) throws {
     guard !pairs.isEmpty else { throw CLIError("no complete pairs to compare") }
     let result = Wilcoxon.signedRank(pairs.map(\.0), pairs.map(\.1))
     print(format(result, header: "\(a.name) vs \(b.name) (paired)"))
+    try o.writeWorkbook(result)
 }
 
 func runNormality(_ o: Options) throws {
@@ -144,18 +152,23 @@ func runNormality(_ o: Options) throws {
     for column in table.columns {
         print(format(Normality.dagostinoPearson(column.present), header: "Column: \(column.name)"))
     }
+    let per = table.columns.map { (name: $0.name, result: Normality.dagostinoPearson($0.present)) }
+    try o.writeWorkbook(AnalysisResult.perColumn("Normality (D'Agostino-Pearson)",
+                                                 formula: per.first?.result.formula ?? "", columns: per))
 }
 
 func runCorrelate(_ o: Options) throws {
     let (x, y) = try o.loadXY()
     let result = o.flag("spearman") ? Correlation.spearman(x, y) : Correlation.pearson(x, y)
     print(format(result, header: "Correlation"))
+    try o.writeWorkbook(result)
 }
 
 func runRegress(_ o: Options) throws {
     let (x, y) = try o.loadXY()
     let result = LinearRegression.analyze(x, y)
     print(format(result, header: "Linear regression"))
+    try o.writeWorkbook(result)
 
     if let path = o.figurePath {
         let fit = LinearRegression.fit(x, y)
@@ -181,6 +194,7 @@ func runDoseResponse(_ o: Options) throws {
     let interpolate = FourPL.parseTargets(o.value("interpolate") ?? "")
     let result = FourPL.analyze(x: x, y: y, interpolateY: interpolate)
     print(format(result, header: "Dose-response (4PL)"))
+    try o.writeWorkbook(result)
 
     if let path = o.figurePath {
         let fit = FourPL.fit(x: x, y: y)
@@ -338,6 +352,34 @@ struct Options {
     /// legacy `--svg <path>`.
     var figurePath: String? { named["out"] ?? named["svg"] }
 
+    /// Write the input table and `result` as a workbook to `--xlsx <path>`.
+    func writeWorkbook(_ result: AnalysisResult) throws {
+        guard let path = named["xlsx"] else { return }
+        guard let input = inputPath else { throw CLIError("no input file given") }
+        let rows: [[String]]
+        if (input as NSString).pathExtension.lowercased() == "xlsx" {
+            guard let data = try? Data(contentsOf: URL(fileURLWithPath: input)),
+                  let read = try? XLSXImporter().rows(from: data) else {
+                throw CLIError("could not read xlsx \(input)")
+            }
+            rows = read
+        } else {
+            guard let text = try? String(contentsOfFile: input, encoding: .utf8) else {
+                throw CLIError("could not read file: \(input)")
+            }
+            rows = CSVImporter().tokenize(text)
+        }
+        let hasHeader = !flag("no-header")
+        let data = XLSXExporter.workbook(header: hasHeader ? rows.first : nil,
+                                         rows: Array(rows.dropFirst(hasHeader ? 1 : 0)), result: result)
+        do {
+            try data.write(to: URL(fileURLWithPath: path))
+            print("Workbook written to \(path)")
+        } catch {
+            throw CLIError("could not write \(path): \(error.localizedDescription)")
+        }
+    }
+
     /// Error-bar statistic for bar figures: `--error sd|sem|ci` (default SEM).
     var errorBarKind: ErrorBarKind {
         switch (named["error"] ?? "sem").lowercased() {
@@ -441,6 +483,8 @@ func printUsage() {
                       .svg .pdf .png .tiff
                       (describe, ttest, anova, posthoc, regress, doseresponse)
       --svg <path>  alias for --out with an .svg file
+      --xlsx <path> also write an .xlsx workbook: the input table on a Data
+                    sheet and the results on a Results sheet (every command)
       --error <k>   bar error bars: sd | sem | ci  (default sem)
       --plot <k>    column figure style: bar | box | violin  (default bar)
       --theme <k>   journal theme: Default | Nature | Grayscale | Vibrant
@@ -458,5 +502,6 @@ func printUsage() {
       benchgraph posthoc groups.csv --out posthoc.svg --plot box --theme Nature
       benchgraph regress xy.csv --out fit.pdf --theme Nature --size nature-single
       benchgraph doseresponse curve.csv --interpolate 50 --svg curve.svg
+      benchgraph anova groups.xlsx --xlsx anova-results.xlsx
     """)
 }

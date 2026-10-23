@@ -20,7 +20,7 @@ extension Notification.Name {
 
 /// The File-menu actions, bridged from the menu bar to the key window.
 enum FileCommand: String {
-    case new, open, save, saveAs, importData, exportChart, exportPanels
+    case new, open, save, saveAs, importData, exportChart, exportPanels, exportWorkbook
 }
 
 /// App entry point. The `NSApplicationDelegateAdaptor` makes the executable
@@ -53,6 +53,8 @@ struct BenchGraphApp: App {
                 fileButton("Export Chart…", .exportChart, key: "e")
                 fileButton("Export Panels…", .exportPanels, key: "e",
                            modifiers: [.command, .shift])
+                fileButton("Export Data & Results…", .exportWorkbook, key: "e",
+                           modifiers: [.command, .option])
             }
             // Replace the stock Help menu: there is no Help Book to search, so
             // its search field would find nothing. These items open the in-app

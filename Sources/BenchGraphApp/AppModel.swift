@@ -830,6 +830,11 @@ final class AppModel: ObservableObject {
         return LayoutManifest(theme: theme.name, panels: entries, size: size)
     }
 
+    /// The data table and current result as an `.xlsx` workbook.
+    func workbookData() -> Data {
+        XLSXExporter.workbook(header: hasHeader ? grid.columnNames : nil, rows: grid.rows, result: result)
+    }
+
     /// A provenance manifest describing how the current figure was produced,
     /// suitable for writing alongside an export.
     func exportManifest() -> ExportManifest {

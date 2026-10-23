@@ -19,7 +19,8 @@ end-to-end: **import data → run an analysis → export a figure**.
     CSV/TSV/paste parser (`CSVImporter`) that handles headers, quoted fields,
     thousands separators, empty cells, and non-numeric "missing" tokens, a
     **dependency-free `XLSXImporter`** (a minimal ZIP+XML reader using the OS
-    `Compression` framework), and an editable string grid (`EditGrid`) that the
+    `Compression` framework) with a matching **`XLSXExporter`** that writes the
+    data and results as a two-sheet workbook, and an editable string grid (`EditGrid`) that the
     app types into.
   - **Analyses** (each returns a provenance-rich `AnalysisResult` carrying the
     formula, assumptions, warnings, and excluded-cell count):
@@ -66,7 +67,7 @@ distributable build requires an Apple Developer Program subscription.
 
 ```bash
 swift build                 # build the library + CLI
-./scripts/test.sh           # run the test suite (147 tests)
+./scripts/test.sh           # run the test suite (156 tests)
 ```
 
 `scripts/test.sh` wraps `swift test` with the framework paths needed when only the
@@ -114,8 +115,11 @@ The **Help** menu has quick-start cards for these workflows and links to the
 .build/debug/benchgraph doseresponse examples/dose-response.csv \
     --interpolate 50 --out examples/dose-response.pdf   # or .svg/.png/.tiff
 
-# Read an .xlsx workbook directly, and export a residual plot
-.build/debug/benchgraph anova examples/multipanel/B-treatment-groups.xlsx
+# Read an .xlsx workbook directly, and write the data + results to another
+.build/debug/benchgraph anova examples/multipanel/B-treatment-groups.xlsx \
+    --xlsx anova-results.xlsx
+
+# Export a residual plot
 .build/debug/benchgraph regress examples/dose-response.csv \
     --residuals --out residuals.svg
 

@@ -75,6 +75,11 @@ data source, the analysis and its options, the engine version, and the full
 result. Keep it with the figure — it is what makes the figure reproducible
 later, or by someone else.
 
+**File → Export Data & Results…** (⌥⌘E) writes an Excel workbook with two
+sheets: **Data**, the table as entered, and **Results**, every value the
+analysis produced with its formula, assumptions, warnings, and excluded count.
+Numeric cells are written as numbers, so they sum and chart in Excel.
+
 To combine several charts into one lettered figure, see
 [Multi-panel figures](./multi-panel-figures.md).
 

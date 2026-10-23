@@ -26,6 +26,11 @@ public struct CGChartRenderer {
     public let width: CGFloat
     public let height: CGFloat
     public let theme: Theme
+    /// Print points per layout point; scales the PDF page and raster size.
+    public let outputScale: CGFloat
+    /// Raster resolution, written into the image so it opens at print size.
+    /// nil rasterizes at @2x with no resolution metadata.
+    public let rasterDPI: CGFloat?
     private let margin = (top: 30.0, right: 30.0, bottom: 55.0, left: 70.0)
     /// Vertical spacing between stacked significance brackets, in points.
     /// Matches `SVGRenderer.bracketStep` — see the note there. 16 put a
@@ -37,10 +42,13 @@ public struct CGChartRenderer {
     private let textColor: CGColor
     private let backgroundColor: CGColor
 
-    public init(width: CGFloat = 520, height: CGFloat = 380, theme: Theme = .default) {
+    public init(width: CGFloat = 520, height: CGFloat = 380, theme: Theme = .default,
+                outputScale: CGFloat = 1, rasterDPI: CGFloat? = nil) {
         self.width = width
         self.height = height
         self.theme = theme
+        self.outputScale = outputScale
+        self.rasterDPI = rasterDPI
         self.primaryColor = CGChartRenderer.cgColor(theme.primaryColor)
         self.curveColor = CGChartRenderer.cgColor(theme.curveColor)
         self.axisColor = CGChartRenderer.cgColor(theme.axisColor)
@@ -158,9 +166,10 @@ public struct CGChartRenderer {
     private func renderPDF(draw: (CGContext) -> Void) -> Data? {
         let data = NSMutableData()
         guard let consumer = CGDataConsumer(data: data as CFMutableData) else { return nil }
-        var mediaBox = CGRect(x: 0, y: 0, width: width, height: height)
+        var mediaBox = CGRect(x: 0, y: 0, width: width * outputScale, height: height * outputScale)
         guard let ctx = CGContext(consumer: consumer, mediaBox: &mediaBox, nil) else { return nil }
         ctx.beginPDFPage(nil)
+        if outputScale != 1 { ctx.scaleBy(x: outputScale, y: outputScale) }
         fillBackground(ctx)
         draw(ctx)
         ctx.endPDFPage()
@@ -169,22 +178,33 @@ public struct CGChartRenderer {
     }
 
     private func renderBitmap(type: UTType, draw: (CGContext) -> Void) -> Data? {
-        let scale = 2  // @2x for crisp raster output
-        let pxW = Int(width) * scale
-        let pxH = Int(height) * scale
+        // @2x for crisp screen-sized output; a sized figure fills its print
+        // size at `rasterDPI`.
+        let scale = rasterDPI.map { outputScale * $0 / 72 } ?? 2
+        let pxW = rasterDPI == nil ? Int(width) * 2 : Int((width * scale).rounded())
+        let pxH = rasterDPI == nil ? Int(height) * 2 : Int((height * scale).rounded())
         let space = CGColorSpaceCreateDeviceRGB()
         guard let ctx = CGContext(
             data: nil, width: pxW, height: pxH, bitsPerComponent: 8, bytesPerRow: 0,
             space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ) else { return nil }
-        ctx.scaleBy(x: CGFloat(scale), y: CGFloat(scale))
+        ctx.scaleBy(x: scale, y: scale)
         fillBackground(ctx)
         draw(ctx)
         guard let image = ctx.makeImage() else { return nil }
 
         let out = NSMutableData()
         guard let dest = CGImageDestinationCreateWithData(out, type.identifier as CFString, 1, nil) else { return nil }
-        CGImageDestinationAddImage(dest, image, nil)
+        var properties: [CFString: Any] = [:]
+        if let dpi = rasterDPI {
+            properties[kCGImagePropertyDPIWidth] = dpi
+            properties[kCGImagePropertyDPIHeight] = dpi
+            // Uncompressed, a 600 dpi double-column TIFF runs to ~60 MB.
+            if type == .tiff {
+                properties[kCGImagePropertyTIFFDictionary] = [kCGImagePropertyTIFFCompression: 5]  // LZW
+            }
+        }
+        CGImageDestinationAddImage(dest, image, properties.isEmpty ? nil : properties as CFDictionary)
         guard CGImageDestinationFinalize(dest) else { return nil }
         return out as Data
     }

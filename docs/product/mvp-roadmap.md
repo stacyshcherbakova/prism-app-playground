@@ -15,9 +15,9 @@ the project file — and the app has gained a Help menu backed by a published
 registered and the DMG pipeline is scripted.
 
 **Shipping a build needs an Apple Developer Program subscription.** **V1 as
-defined below is a larger target** — six of its nine bullets (in-app updates,
-crash reporting, journal-size presets, XLSX export, R/Python export, power
-calculators) have no code yet. See the ticked [MVP Scope](#mvp-scope) and
+defined below is a larger target** — five of its nine bullets (in-app updates,
+crash reporting, XLSX export, R/Python export, power calculators) have no code
+yet. See the ticked [MVP Scope](#mvp-scope) and
 [Version Roadmap](#version-roadmap) below.
 
 ## Product Thesis
@@ -30,10 +30,10 @@ Do not clone every GraphPad Prism feature. Build the smallest credible workflow 
 
 As of the current build, a Swift implementation exists: a tested engine
 (`BenchGraphKit`), a `benchgraph` CLI, and a SwiftUI app (`BenchGraph.app`).
-The suite has 127 tests: SciPy-validated stats fixtures plus figure-rendering,
+The suite has 141 tests: SciPy-validated stats fixtures plus figure-rendering,
 multi-panel, manifest, XLSX-import, editable-grid, project-file,
-figure-serialisation, panel-order, interpolation, per-column-result, and
-help-catalog tests.
+figure-serialisation, panel-order, interpolation, per-column-result,
+help-catalog, and journal-size tests.
 
 | MVP area | Status |
 | --- | --- |
@@ -62,6 +62,7 @@ help-catalog tests.
 | Project file (`.benchgraph`, versioned JSON, save/open) | Done |
 | Persist analysis + chart options in project file | Done (schema v3) |
 | Persist staged panels + layout in project file | Done (schema v3) |
+| Journal-size presets for multi-panel export | Done (schema v4) |
 | `.benchgraph` document type registered (double-click to open) | Done |
 | Live provenance (assumptions, warnings, excluded, formula) | Done |
 | In-app Help menu + published user guide | Done |
@@ -141,17 +142,17 @@ The product is credible only if it has:
 
 ### V1: Local Scientific Figure Workbench
 
-**Status: In progress (active target) — MVP scope code-complete, but six of the
+**Status: In progress (active target) — MVP scope code-complete, but five of the
 nine bullets below have no code yet. Packaging alone does not get us to V1.**
 
 Target: solo researchers and small labs.
 
 - Complete MVP scope. *(done)*
-- Strong project file format. *(done — schema v3)*
+- Strong project file format. *(done: schema v4)*
 - Installer DMG and release pipeline. *(scripted; needs an Apple Developer Program subscription)*
 - In-app update mechanism. *(not started)*
 - Crash reporting with explicit opt-in. *(not started)*
-- Expanded graph templates and journal-size presets. *(journal themes shipped; size presets not started — `FigureLayout.Spec` has the geometry but nothing exposes it)*
+- Expanded graph templates and journal-size presets. *(journal themes and size presets shipped: Nature, Cell and PLOS widths for the multi-panel export, at 600 dpi for raster; single-chart export and the CLI still export at screen size)*
 - More robust XLSX import/export. *(import shipped, single-sheet; there is no XLSX writer at all)*
 - R/Python script export for supported analyses. *(not started)*
 - Basic sample-size/power calculators. *(not started)*
@@ -195,7 +196,7 @@ The MVP architecture is now built; see the
 
 - App: Swift + SwiftUI, with a UI-agnostic engine (`BenchGraphKit`) shared by the app and CLI; AppKit used where needed for document windows, menu commands, and export.
 - Rendering: a custom vector-first renderer — a deterministic, text-based SVG renderer plus a Core Graphics renderer for PDF/PNG/TIFF — rather than relying on Swift Charts for export control.
-- Data model: a single versioned JSON project document (schema v3) holding the raw data, the analysis specification, the presentation options (error-bar type, plot style, theme, significance/residual toggles), and the staged multi-panel figure, so a project reopens exactly. Panels are stored as the rendered figure rather than a recipe to re-run — see the spec's D5.
+- Data model: a single versioned JSON project document (schema v4) holding the raw data, the analysis specification, the presentation options (error-bar type, plot style, theme, significance/residual toggles), and the staged multi-panel figure, so a project reopens exactly. Panels are stored as the rendered figure rather than a recipe to re-run — see the spec's D5.
 - File format: a plain, human-readable, key-sorted JSON `.benchgraph` file — explicit, inspectable, and diffable, with no opaque blobs. The `.benchgraph` document type is registered with macOS (exported UTI + `CFBundleDocumentTypes`), so projects open on double-click. (The earlier SQLite / package-directory option was considered but not adopted.)
 - Stats engine: a small validated native Swift core with **zero external dependencies** (self-contained distributions) and independent SciPy reference fixtures. Re-evaluate an embedded R or Rust/C++ numerical core before V2.
 

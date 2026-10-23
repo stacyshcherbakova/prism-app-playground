@@ -48,6 +48,41 @@ With two or more panels a **Columns** stepper appears. Set it to 1 for a single
 column, 2 for the usual 2×2, up to 4. The summary line reads back the result,
 e.g. *"4 panels · 2×2 grid"*.
 
+## Journal sizes
+
+The **Size** menu under the panel cards sets the printed width of the exported
+figure. **Screen** (the default) exports at screen size. The other entries are
+journal column widths:
+
+| Journal | Widths | Smallest text | Height limit |
+| --- | --- | --- | --- |
+| Nature | 89, 120, 183 mm | 5 pt | 170 mm |
+| Cell | 85, 114, 174 mm | 7 pt | none stated |
+| PLOS | 132.1 mm (text column), 190.5 mm | 8 pt | 222.3 mm |
+
+At a journal size, the smallest text in the figure (the tick labels) prints at
+the journal's minimum type size and the panels are laid out to fill the
+width. A narrower size gives narrower panels, with the text the same size. The
+summary line shows the printed size, e.g. *"4 panels · 2×2 grid · 183 × 145
+mm"*.
+
+Export formats at a journal size:
+
+- **PDF**: the page is the printed size.
+- **SVG**: the width and height are stated in points.
+- **PNG / TIFF**: 600 dpi at the printed size, with the resolution stored in
+  the file. TIFFs are LZW-compressed.
+
+A warning appears under the menu when the figure breaks the journal's limits:
+
+- **Panels are too narrow**: too many columns for the width. Reduce
+  **Columns** or pick a wider size.
+- **Over the height limit**: too many rows. Increase **Columns**.
+
+The size is saved with the project and recorded in the `.manifest.json` next
+to the export. Check the journal's current author guidelines before
+submitting; publishers revise them.
+
 ## Which export button
 
 There are two, and they do different things:

@@ -260,6 +260,12 @@ struct ContentView: View {
                     }
                     .padding(2)
                 }
+                sizePicker
+                ForEach(model.layoutWarnings, id: \.self) { warning in
+                    Label(warning, systemImage: "exclamationmark.triangle")
+                        .font(.caption2).foregroundColor(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 HStack(spacing: 8) {
                     Button { exportLayout() } label: {
                         Label("Export panels…", systemImage: "square.grid.2x2")
@@ -285,12 +291,33 @@ struct ContentView: View {
         .controlSize(.small)
     }
 
-    /// E.g. "3 panels · 2×2 grid" for the current staging and column count.
+    /// Screen size, or a journal's printed width, for the composed figure.
+    private var sizePicker: some View {
+        let selection = Binding<String>(get: { model.figureSize?.id ?? "" },
+                                        set: { model.setFigureSize(FigureSize.named($0)) })
+        return Picker("Size", selection: selection) {
+            Text("Screen").tag("")
+            ForEach(FigureSize.journals, id: \.self) { journal in
+                Divider()
+                ForEach(FigureSize.presets.filter { $0.journal == journal }) { size in
+                    Text(size.label).tag(size.id)
+                }
+            }
+        }
+        .pickerStyle(.menu)
+        .fixedSize()
+        .help("Export at a journal's printed width, with text at its minimum type size")
+    }
+
+    /// E.g. "3 panels · 2×2 grid", plus "· 183 × 148 mm" at a journal size.
     private var layoutSummary: String {
         let n = model.panelCount
         let cols = min(model.layoutColumns, n)
         let rows = Int((Double(n) / Double(model.layoutColumns)).rounded(.up))
-        return "\(n) panel\(n == 1 ? "" : "s") · \(rows)×\(cols) grid"
+        let grid = "\(n) panel\(n == 1 ? "" : "s") · \(rows)×\(cols) grid"
+        guard let size = model.figureSize else { return grid }
+        let entry = size.manifestEntry(columns: model.layoutColumns, panelCount: n)
+        return grid + " · \(Int(entry.widthMM.rounded())) × \(Int(entry.heightMM.rounded())) mm"
     }
 
     // MARK: - Right: results + chart

@@ -126,7 +126,6 @@ import Foundation
         )
         let restored = try ProjectDocument.decoded(from: doc.encoded())
         #expect(restored == doc)
-        #expect(restored.version == 3)
         #expect(restored.panels?.count == 2)
         #expect(restored.panels?[0].title == "Groups")
         #expect(restored.panels?[1].sourceData == "X,Y\n1,2\n")
@@ -197,5 +196,24 @@ import Foundation
         let reloaded = try #require(restored.panels?.first?.request)
         #expect(FigureExport.data(reloaded, pathExtension: "svg")
                 == FigureExport.data(request, pathExtension: "svg"))
+    }
+
+    // MARK: - v4 figure size
+
+    @Test func figureSizeRoundTrips() throws {
+        let doc = ProjectDocument(tableKind: .column, data: "A\n1", hasHeader: true,
+                                  analysisName: "describe", figureSizeID: "nature-double")
+        let restored = try ProjectDocument.decoded(from: doc.encoded())
+        #expect(restored.version == 4)
+        #expect(restored.figureSizeID == "nature-double")
+    }
+
+    @Test func v3FileLoadsWithoutFigureSize() throws {
+        let json = """
+        {"analysisName":"describe","data":"A\\n1","hasHeader":true,"layoutColumns":2,"panels":[],"savedWithEngine":"0.1.0-mvp","tableKind":"column","version":3}
+        """
+        let doc = try ProjectDocument.decoded(from: Data(json.utf8))
+        #expect(doc.version == 3)
+        #expect(doc.figureSizeID == nil)
     }
 }

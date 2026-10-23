@@ -40,7 +40,7 @@ end-to-end: **import data → run an analysis → export a figure**.
     **multi-panel figure with A/B/C labels**; and `ExportManifest` records the
     data source, options, and app version alongside an export.
   - **Project files**: a versioned, human-readable JSON `ProjectDocument`
-    (`.benchgraph`, schema v3) that round-trips the data, analysis spec,
+    (`.benchgraph`, schema v4) that round-trips the data, analysis spec,
     presentation options, and **staged multi-panel figures** so a project reopens
     exactly. Panels are stored as the figure that was drawn, not a recipe to
     re-run, so reopening never silently redraws published work.
@@ -66,7 +66,7 @@ distributable build requires an Apple Developer Program subscription.
 
 ```bash
 swift build                 # build the library + CLI
-./scripts/test.sh           # run the test suite (127 tests)
+./scripts/test.sh           # run the test suite (141 tests)
 ```
 
 `scripts/test.sh` wraps `swift test` with the framework paths needed when only the

@@ -96,7 +96,8 @@ public struct ExportManifest: Codable, Equatable, Sendable {
 }
 
 /// A provenance record for a multi-panel figure export: which panels it
-/// contains, in order, plus the app/engine/theme that produced it.
+/// contains, in order, plus the app/engine/theme that produced it and, for a
+/// journal-sized export, the printed size.
 public struct LayoutManifest: Codable, Equatable, Sendable {
     public struct PanelEntry: Codable, Equatable, Sendable {
         public let label: String
@@ -107,13 +108,30 @@ public struct LayoutManifest: Codable, Equatable, Sendable {
         }
     }
 
+    /// The journal size a figure was exported at.
+    public struct SizeEntry: Codable, Equatable, Sendable {
+        /// `FigureSize.id`, e.g. "nature-double".
+        public let id: String
+        public let name: String
+        public let widthMM: Double
+        public let heightMM: Double
+        public init(id: String, name: String, widthMM: Double, heightMM: Double) {
+            self.id = id
+            self.name = name
+            self.widthMM = widthMM
+            self.heightMM = heightMM
+        }
+    }
+
     public var app: String
     public var engineVersion: String
     public var exportedAt: String
     public var theme: String
     public var panels: [PanelEntry]
+    /// nil for a screen-sized export.
+    public var size: SizeEntry?
 
-    public init(theme: String, panels: [PanelEntry],
+    public init(theme: String, panels: [PanelEntry], size: SizeEntry? = nil,
                 app: String = "BenchGraph",
                 engineVersion: String = BenchGraph.version,
                 exportedAt: String = ExportManifest.timestamp()) {
@@ -122,6 +140,7 @@ public struct LayoutManifest: Codable, Equatable, Sendable {
         self.exportedAt = exportedAt
         self.theme = theme
         self.panels = panels
+        self.size = size
     }
 
     public func encoded() throws -> Data {

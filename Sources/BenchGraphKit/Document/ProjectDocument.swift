@@ -16,9 +16,11 @@ public struct ProjectDocument: Codable, Equatable {
     /// survives a save. Panels are stored as the rendered figure rather than a
     /// recipe to re-run (see the spec's D5).
     ///
+    /// v4 adds the journal figure size the multi-panel figure exports at.
+    ///
     /// Every field added after v1 is optional, so older files still load: the
     /// options come back nil and the app falls back to its defaults.
-    public static let currentVersion = 3
+    public static let currentVersion = 4
 
     /// Conventional file extension for project files.
     public static let fileExtension = "benchgraph"
@@ -59,6 +61,12 @@ public struct ProjectDocument: Codable, Equatable {
     /// 4PL response values to interpolate x back at.
     public var interpolateTargets: [Double]?
 
+    // MARK: Figure size (schema v4+, optional for back-compat)
+
+    /// `FigureSize.id` of the journal size for the multi-panel export; nil
+    /// exports at screen size.
+    public var figureSizeID: String?
+
     public init(
         tableKind: TableKind,
         data: String,
@@ -72,6 +80,7 @@ public struct ProjectDocument: Codable, Equatable {
         panels: [PanelRecord]? = nil,
         layoutColumns: Int? = nil,
         interpolateTargets: [Double]? = nil,
+        figureSizeID: String? = nil,
         version: Int = ProjectDocument.currentVersion,
         savedWithEngine: String = BenchGraph.version
     ) {
@@ -89,6 +98,7 @@ public struct ProjectDocument: Codable, Equatable {
         self.panels = panels
         self.layoutColumns = layoutColumns
         self.interpolateTargets = interpolateTargets
+        self.figureSizeID = figureSizeID
     }
 
     public enum LoadError: Error, Equatable {

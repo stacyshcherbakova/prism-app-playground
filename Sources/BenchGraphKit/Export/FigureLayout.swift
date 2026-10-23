@@ -29,15 +29,23 @@ public enum FigureLayout {
         public var padding: Double
         /// Vertical space reserved above each panel for its label.
         public var labelBand: Double
+        /// Print points per layout point. 1 exports at screen size; a
+        /// `FigureSize` sets it so the figure prints at a journal's width.
+        public var outputScale: Double
+        /// PNG/TIFF resolution. nil rasterizes at @2x with no physical size.
+        public var rasterDPI: Double?
 
         public init(columns: Int = 2, panelWidth: Double = 460, panelHeight: Double = 340,
-                    gap: Double = 26, padding: Double = 26, labelBand: Double = 24) {
+                    gap: Double = 26, padding: Double = 26, labelBand: Double = 24,
+                    outputScale: Double = 1, rasterDPI: Double? = nil) {
             self.columns = max(1, columns)
             self.panelWidth = panelWidth
             self.panelHeight = panelHeight
             self.gap = gap
             self.padding = padding
             self.labelBand = labelBand
+            self.outputScale = outputScale
+            self.rasterDPI = rasterDPI
         }
 
         var cellHeight: Double { labelBand + panelHeight }
@@ -53,6 +61,12 @@ public enum FigureLayout {
             let w = padding * 2 + cols * panelWidth + (cols - 1) * gap
             let h = padding * 2 + rws * cellHeight + (rws - 1) * gap
             return (w, h)
+        }
+
+        /// Printed size in points: `totalSize` times `outputScale`.
+        public func outputSize(panelCount: Int) -> (w: Double, h: Double) {
+            let total = totalSize(panelCount: panelCount)
+            return (total.w * outputScale, total.h * outputScale)
         }
 
         /// Top-left cell rectangle (SVG coordinate convention) for panel `index`.
@@ -90,7 +104,8 @@ public enum FigureLayout {
         case "pdf", "png", "tiff":
             let fmt: CGChartRenderer.Format = ext == "pdf" ? .pdf : (ext == "png" ? .png : .tiff)
             let total = layout.totalSize(panelCount: panels.count)
-            return CGChartRenderer(width: total.w, height: total.h, theme: theme)
+            return CGChartRenderer(width: total.w, height: total.h, theme: theme,
+                                   outputScale: layout.outputScale, rasterDPI: layout.rasterDPI.map { CGFloat($0) })
                 .composite(format: fmt, panels: panels, layout: layout)
         default:
             return nil
@@ -129,9 +144,14 @@ public enum FigureLayout {
             }
         }
 
+        // A sized figure states its print size in points; the viewBox keeps
+        // the layout coordinates, so the content scales down to fit.
+        let size = layout.outputScale == 1
+            ? "width=\"\(f(total.w))\" height=\"\(f(total.h))\""
+            : "width=\"\(f(total.w * layout.outputScale))pt\" height=\"\(f(total.h * layout.outputScale))pt\""
         return """
         <?xml version="1.0" encoding="UTF-8"?>
-        <svg xmlns="http://www.w3.org/2000/svg" width="\(f(total.w))" height="\(f(total.h))" viewBox="0 0 \(f(total.w)) \(f(total.h))" font-family="\(theme.fontFamily)">
+        <svg xmlns="http://www.w3.org/2000/svg" \(size) viewBox="0 0 \(f(total.w)) \(f(total.h))" font-family="\(theme.fontFamily)">
         \(body)</svg>
         """
     }

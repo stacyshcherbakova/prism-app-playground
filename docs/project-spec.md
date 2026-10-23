@@ -40,7 +40,7 @@ Sources/
     Export/        SVGRenderer, CGChartRenderer, FigureExport, FigureLayout,
                    ExportManifest, PanelOrder, Significance, Theme
     Docs/          HelpTopic (in-app help catalog + published-guide URLs)
-    Document/      ProjectDocument (.benchgraph file, schema v3), PanelRecord
+    Document/      ProjectDocument (.benchgraph file, schema v4), PanelRecord
   benchgraph/      CLI (main.swift)
   BenchGraphApp/   SwiftUI app (AppModel, ContentView, ChartView, BenchGraphApp)
 Tests/             SciPy-validated golden-value + rendering + multi-panel +
@@ -119,6 +119,8 @@ trustworthy tool and the deliberate opposite of a closed proprietary format.
 - Schema v3 **persists the staged multi-panel figure** — the panels in A/B/C
   order, the grid width, and any dose-response interpolation targets — so a
   part-built figure survives a save. How panels are stored is D5.
+- Schema v4 adds the **journal figure size** the multi-panel figure exports
+  at, stored as the preset's id (e.g. `nature-double`).
 - The app **registers the `.benchgraph` document type** with macOS via
   `build-app.sh` (an exported UTI conforming to `public.json` plus
   `CFBundleDocumentTypes` in the Info.plist), and the app delegate routes

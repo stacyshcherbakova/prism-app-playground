@@ -103,6 +103,7 @@ enum ChartSpec: Equatable {
 struct PanelState: Equatable, Sendable {
     var panels: [AppModel.StagedPanel]
     var layoutColumns: Int
+    var figureSize: FigureSize?
 }
 
 struct EditState: Equatable, Sendable {
@@ -172,6 +173,9 @@ final class AppModel: ObservableObject {
     /// view state) so it is undoable and saved with the project.
     @Published private(set) var layoutColumns = 2
 
+    /// Journal size the composed figure exports at; nil exports at screen size.
+    @Published private(set) var figureSize: FigureSize?
+
     /// Decoded thumbnails, keyed by panel id, so SwiftUI does not re-decode a PNG
     /// on every body evaluation. Pruned to the live panel set after each change.
     private var thumbnailCache: [UUID: NSImage] = [:]
@@ -228,6 +232,7 @@ final class AppModel: ObservableObject {
         grid = EditGrid.empty(kind: analysis.tableKind)
         stagedPanels = []
         layoutColumns = 2
+        figureSize = nil
         interpolateText = ""
         thumbnailCache = [:]
         documentURL = nil
@@ -457,12 +462,13 @@ final class AppModel: ObservableObject {
     }
 
     private func panelSnapshot() -> PanelState {
-        PanelState(panels: stagedPanels, layoutColumns: layoutColumns)
+        PanelState(panels: stagedPanels, layoutColumns: layoutColumns, figureSize: figureSize)
     }
 
     private func applyPanels(_ state: PanelState) {
         stagedPanels = state.panels
         layoutColumns = state.layoutColumns
+        figureSize = state.figureSize
         // A snapshot may predate a theme change, so re-render rather than
         // restoring thumbnails drawn in a palette that is no longer current.
         restyleThumbnails()
@@ -644,7 +650,8 @@ final class AppModel: ObservableObject {
                 PanelRecord(request: $0.request, title: $0.title, sourceData: $0.sourceData)
             },
             layoutColumns: layoutColumns,
-            interpolateTargets: FourPL.parseTargets(interpolateText)
+            interpolateTargets: FourPL.parseTargets(interpolateText),
+            figureSizeID: figureSize?.id
         )
     }
 
@@ -684,6 +691,7 @@ final class AppModel: ObservableObject {
             }
         }
         if let cols = doc.layoutColumns { layoutColumns = max(1, min(4, cols)) }
+        figureSize = doc.figureSizeID.flatMap(FigureSize.named)
         pruneThumbnailCache()
 
         recompute()
@@ -790,6 +798,16 @@ final class AppModel: ObservableObject {
         editPanels { layoutColumns = clamped }
     }
 
+    func setFigureSize(_ value: FigureSize?) {
+        guard value != figureSize else { return }
+        editPanels { figureSize = value }
+    }
+
+    /// Ways the staged figure breaks the chosen journal's limits.
+    var layoutWarnings: [String] {
+        figureSize?.warnings(columns: layoutColumns, panelCount: stagedPanels.count) ?? []
+    }
+
     /// The A, B, C … label of each staged panel, by position.
     var panelLabels: [String] { FigureLayout.defaultLabels(count: stagedPanels.count) }
 
@@ -801,8 +819,9 @@ final class AppModel: ObservableObject {
         let ordered = stagedPanels.enumerated().map {
             FigureLayout.Panel(request: $0.element.request, label: labels[$0.offset])
         }
-        return FigureLayout.data(ordered, pathExtension: ext, theme: theme,
-                                 layout: .init(columns: max(1, columns)))
+        let layout = figureSize?.spec(columns: columns, panelCount: ordered.count)
+            ?? .init(columns: max(1, columns))
+        return FigureLayout.data(ordered, pathExtension: ext, theme: theme, layout: layout)
     }
 
     /// A manifest describing a multi-panel export: app/engine/theme plus the
@@ -812,7 +831,8 @@ final class AppModel: ObservableObject {
         let entries = stagedPanels.enumerated().map {
             LayoutManifest.PanelEntry(label: labels[$0.offset], title: $0.element.title)
         }
-        return LayoutManifest(theme: theme.name, panels: entries)
+        let size = figureSize?.manifestEntry(columns: layoutColumns, panelCount: entries.count)
+        return LayoutManifest(theme: theme.name, panels: entries, size: size)
     }
 
     /// A provenance manifest describing how the current figure was produced,

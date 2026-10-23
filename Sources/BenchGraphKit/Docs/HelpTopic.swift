@@ -91,6 +91,7 @@ public enum BenchGraphDocs {
                 "Load the next dataset and pick its analysis, then press Add current chart again. Panels can come from completely different files.",
                 "Drag a panel card sideways to reorder it — the letters follow position, so dragging a card to the front makes it A. Right-click a card for Move left / Move right instead.",
                 "Set Columns to choose how many panels sit in each row. The summary line shows the resulting grid.",
+                "Pick a journal width from the Size menu to export at print size. A warning appears if the panels are too narrow or the figure is too tall for that journal.",
                 "Press Export panels… to write the combined figure. The Export chart… button in the toolbar exports only the single chart on screen.",
                 "Staged panels are saved with the project and covered by ⌘Z, so a Clear can be undone."
             ])

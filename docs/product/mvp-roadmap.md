@@ -30,7 +30,7 @@ Do not clone every GraphPad Prism feature. Build the smallest credible workflow 
 
 As of the current build, a Swift implementation exists: a tested engine
 (`BenchGraphKit`), a `benchgraph` CLI, and a SwiftUI app (`BenchGraph.app`).
-The suite has 144 tests: SciPy-validated stats fixtures plus figure-rendering,
+The suite has 147 tests: SciPy-validated stats fixtures plus figure-rendering,
 multi-panel, manifest, XLSX-import, editable-grid, project-file,
 figure-serialisation, panel-order, interpolation, per-column-result,
 help-catalog, and journal-size tests.

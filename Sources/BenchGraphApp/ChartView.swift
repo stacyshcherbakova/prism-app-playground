@@ -284,10 +284,12 @@ struct ChartView: View {
     /// returns the y of the top of element i.
     private func drawBrackets(_ context: GraphicsContext, plot: CGRect, laid: [BarBracket],
                               slot: CGFloat, count: Int, topY: (Int) -> CGFloat) {
-        for b in laid where (0..<count).contains(b.lo) && (0..<count).contains(b.hi) {
+        let spans = BracketLayout.anchorSpans(laid)
+        for (b, span) in zip(laid, spans) where (0..<count).contains(b.lo) && (0..<count).contains(b.hi) {
             let cxA = slotCenter(plot, b.fromIndex, slot)
             let cxB = slotCenter(plot, b.toIndex, slot)
-            let y = min(topY(b.fromIndex), topY(b.toIndex)) - 10 - CGFloat(b.level) * bracketStep
+            let base = span.clamped(to: 0...(count - 1)).map(topY).min()!
+            let y = base - 10 - CGFloat(b.level) * bracketStep
             let drop: CGFloat = 5
             var bracket = Path()
             bracket.move(to: CGPoint(x: cxA, y: y + drop))

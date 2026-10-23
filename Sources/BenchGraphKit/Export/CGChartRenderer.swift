@@ -443,10 +443,12 @@ public struct CGChartRenderer {
     private func drawBrackets(_ ctx: CGContext, _ laid: [BarBracket], slot: CGFloat, count: Int, topY: (Int) -> CGFloat) {
         ctx.setStrokeColor(axisColor)
         ctx.setLineWidth(1)
-        for b in laid where (0..<count).contains(b.lo) && (0..<count).contains(b.hi) {
+        let spans = BracketLayout.anchorSpans(laid)
+        for (b, span) in zip(laid, spans) where (0..<count).contains(b.lo) && (0..<count).contains(b.hi) {
             let cxA = slotCenter(b.fromIndex, slot: slot)
             let cxB = slotCenter(b.toIndex, slot: slot)
-            let y = max(topY(b.fromIndex), topY(b.toIndex)) + 10 + CGFloat(b.level) * bracketStep
+            let base = span.clamped(to: 0...(count - 1)).map(topY).max()!
+            let y = base + 10 + CGFloat(b.level) * bracketStep
             let drop: CGFloat = 5
             stroke(ctx, from: CGPoint(x: cxA, y: y), to: CGPoint(x: cxB, y: y))
             stroke(ctx, from: CGPoint(x: cxA, y: y), to: CGPoint(x: cxA, y: y - drop))

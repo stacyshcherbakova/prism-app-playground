@@ -335,10 +335,12 @@ public struct SVGRenderer {
     /// the top of element i; smaller y is higher on the page.
     private func bracketLayer(_ laid: [BarBracket], slot: Double, count: Int, topY: (Int) -> Double) -> String {
         var body = ""
-        for b in laid where (0..<count).contains(b.lo) && (0..<count).contains(b.hi) {
+        let spans = BracketLayout.anchorSpans(laid)
+        for (b, span) in zip(laid, spans) where (0..<count).contains(b.lo) && (0..<count).contains(b.hi) {
             let cxA = slotCenter(b.fromIndex, slot: slot)
             let cxB = slotCenter(b.toIndex, slot: slot)
-            let y = Swift.min(topY(b.fromIndex), topY(b.toIndex)) - 10 - Double(b.level) * bracketStep
+            let base = span.clamped(to: 0...(count - 1)).map(topY).min()!
+            let y = base - 10 - Double(b.level) * bracketStep
             let drop = 5.0
             body += line(cxA, y, cxB, y, width: 1)
             body += line(cxA, y, cxA, y + drop, width: 1)

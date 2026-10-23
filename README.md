@@ -66,7 +66,7 @@ distributable build requires an Apple Developer Program subscription.
 
 ```bash
 swift build                 # build the library + CLI
-./scripts/test.sh           # run the test suite (144 tests)
+./scripts/test.sh           # run the test suite (147 tests)
 ```
 
 `scripts/test.sh` wraps `swift test` with the framework paths needed when only the

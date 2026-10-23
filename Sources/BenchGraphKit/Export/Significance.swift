@@ -66,6 +66,32 @@ public enum BracketLayout {
         return result
     }
 
+    /// For each bracket, the bar indices its height is measured from: the union
+    /// of the spans of every bracket it overlaps, directly or through a chain.
+    ///
+    /// Levels only separate brackets that share a baseline. Measured from its
+    /// own endpoints alone, a level-1 bracket over short bars could sit barely
+    /// above an overlapping level-0 bracket over tall ones, putting one label on
+    /// the other's line. Sharing a baseline across each overlapping group
+    /// keeps them a full step apart, while brackets that don't overlap still sit
+    /// close to their own bars.
+    public static func anchorSpans(_ brackets: [BarBracket]) -> [ClosedRange<Int>] {
+        var group = Array(brackets.indices)
+        func root(_ i: Int) -> Int { group[i] == i ? i : root(group[i]) }
+        for i in brackets.indices {
+            for j in brackets.indices where j > i && overlaps(brackets[i], brackets[j]) {
+                group[root(j)] = root(i)
+            }
+        }
+        var union: [Int: ClosedRange<Int>] = [:]
+        for (i, b) in brackets.enumerated() {
+            let r = root(i)
+            let span = union[r].map { Swift.min($0.lowerBound, b.lo)...Swift.max($0.upperBound, b.hi) }
+            union[r] = span ?? b.lo...b.hi
+        }
+        return brackets.indices.map { union[root($0)]! }
+    }
+
     /// Two brackets clash only when their bar spans genuinely overlap.
     /// Brackets that merely touch at a shared endpoint (e.g. A–B and B–C) may
     /// share a level, sitting side by side as on a hand-drawn comparison figure.

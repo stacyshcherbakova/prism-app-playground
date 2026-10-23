@@ -63,6 +63,34 @@ import Foundation
         #expect(levels[0 * 10 + 2]! >= 1)
     }
 
+    @Test func separateBracketsKeepTheirOwnBaseline() {
+        // A–B and C–D don't overlap, so each sits over its own bars.
+        let spans = BracketLayout.anchorSpans([
+            BarBracket(fromIndex: 0, toIndex: 1, label: "*"),
+            BarBracket(fromIndex: 2, toIndex: 3, label: "*")
+        ])
+        #expect(spans == [0...1, 2...3])
+    }
+
+    @Test func overlappingBracketsShareABaseline() {
+        // 0–2 and 1–3 overlap; 3–4 only touches 1–3, so it keeps its own.
+        let spans = BracketLayout.anchorSpans([
+            BarBracket(fromIndex: 0, toIndex: 2, label: "*"),
+            BarBracket(fromIndex: 1, toIndex: 3, label: "*"),
+            BarBracket(fromIndex: 3, toIndex: 4, label: "*")
+        ])
+        #expect(spans == [0...3, 0...3, 3...4])
+    }
+
+    @Test func allPairsOfFourGroupsFormOneGroup() {
+        // The demo's ANOVA post-hoc panel: six comparisons over four groups,
+        // which used to put the 0–2 and 1–3 labels on each other's lines.
+        var pairs: [BarBracket] = []
+        for i in 0..<4 { for j in (i + 1)..<4 { pairs.append(BarBracket(fromIndex: i, toIndex: j, label: "****")) } }
+        let laid = BracketLayout.assignLevels(pairs)
+        #expect(BracketLayout.anchorSpans(laid).allSatisfy { $0 == 0...3 })
+    }
+
     // MARK: - Rendering
 
     @Test func svgBarChartEmbedsBracketLabels() {

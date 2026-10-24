@@ -130,8 +130,12 @@ The **Help** menu has quick-start cards for these workflows and links to the
 
 ## Validation
 
-Every analysis is covered by golden-value tests whose reference numbers were computed
+Every statistical test is covered by golden-value tests whose reference numbers were computed
 independently with SciPy (`scipy.stats`), matching the validation plan's "compare
 against at least two independent references" guidance. The 4PL fit is tested against
 noise-free data with known parameters, and SVG output is checked for well-formedness
 and byte-stable determinism (so figures can be snapshot-tested).
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
